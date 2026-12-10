@@ -35,14 +35,66 @@ app.get('/users', async (req, res) => {
   const result=await cursor.toArray();
   res.send(result);
 });
- app.get("/jobs", async (req, res) => {
-      try {
-        const result = await jobs.find({}).toArray();
-        res.send(result);
-      } catch (error) {
-        res.status(500).send({ message: "Failed to fetch jobs" });
-      }
+
+app.get("/jobs", async (req, res) => {
+  try {
+    const query = {};
+
+    // 1. Job Type Filter
+    if (req.query.jobType) {
+      const types = Array.isArray(req.query.jobType)
+        ? req.query.jobType
+        : [req.query.jobType];
+
+      query.jobType = { $in: types };
+    }
+
+    // 2. Remote / On-site Filter
+    if (
+      req.query.isRemote === "true" ||
+      req.query.isRemote === "false"
+    ) {
+      query.isRemote = req.query.isRemote === "true";
+    }
+
+    // 3. Search Functionality
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const searchText = req.query.search.trim();
+
+      query.$or = [
+        {
+          title: {
+            $regex: searchText,
+            $options: "i",
+          },
+        },
+        {
+          responsibilities: {
+            $regex: searchText,
+            $options: "i",
+          },
+        },
+        {
+          requirements: {
+            $regex: searchText,
+            $options: "i",
+          },
+        },
+      ];
+    }
+
+    // 4. Fetch Jobs from MongoDB
+    const result = await jobs.find(query).toArray();
+
+    res.status(200).send(result);
+
+  } catch (error) {
+    res.status(500).send({
+      message: "Failed to fetch jobs",
     });
+  }
+});
+
 
 app.post('/jobs', async (req, res) => {
   const job = req.body;
@@ -65,7 +117,6 @@ app.delete('/jobs/:id', async (req, res) => {
   const result = await jobs.deleteOne({ _id: new ObjectId(id) });
   res.send(result);
 });
-
 
 app.get('/', (req, res) => {
   res.send('Hello World!');
