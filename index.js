@@ -94,6 +94,23 @@ app.get("/jobs", async (req, res) => {
     });
   }
 });
+app.get("/jobs/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    if (!ObjectId.isValid(id))
+      return res.status(400).send({ message: "Invalid job ID" });
+
+    const result = await jobs.findOne({ _id: new ObjectId(id) });
+
+    if (!result)
+      return res.status(404).send({ message: "Job not found" });
+
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch job details" });
+  }
+});
 
 
 app.post('/jobs', async (req, res) => {
